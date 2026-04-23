@@ -4,291 +4,225 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Rando">
-  <meta name="theme-color" content="#0f172a">
   <link rel="manifest" href="manifest.json">
   <title>Rando France</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; }
-
-    body.dark  { --bg: #0f172a; --bg2: #1e293b; --bg3: #334155; --text: #f1f5f9; --text2: #94a3b8; --border: #334155; --card: #1e293b; }
-    body.light { --bg: #f8fafc; --bg2: #ffffff; --bg3: #e2e8f0; --text: #0f172a; --text2: #64748b; --border: #e2e8f0; --card: #ffffff; }
-
-    #app { display: flex; flex-direction: column; height: 100%; background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s; }
-
-    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; font-family: -apple-system, sans-serif; }
+    body.dark  { --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --text2: #94a3b8; --border: #334155; }
+    body.light { --bg: #f0f4f8; --card: #ffffff;  --text: #0f172a; --text2: #64748b; --border: #e2e8f0; }
+    #app { display: flex; flex-direction: column; height: 100%; background: var(--bg); }
     #topbar {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top));
-      background: var(--card); border-bottom: 0.5px solid var(--border);
-      gap: 8px; z-index: 1000; flex-shrink: 0;
+      padding: 14px 16px; padding-top: max(14px, env(safe-area-inset-top));
+      background: var(--card); border-bottom: 1px solid var(--border);
+      flex-shrink: 0; z-index: 9999;
     }
-    #topbar h1 { font-size: 16px; font-weight: 600; color: var(--text); }
-    .icon-btn {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: var(--bg2); border: 0.5px solid var(--border);
+    #topbar h1 { font-size: 17px; font-weight: 700; color: var(--text); }
+    .tbtn {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--bg); border: 1px solid var(--border);
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; flex-shrink: 0;
+      cursor: pointer; font-size: 18px;
     }
-    .icon-btn svg { width: 18px; height: 18px; }
-    .icon-btn:active { opacity: 0.7; }
-
-    #map { flex: 1; min-height: 0; z-index: 1; }
-
-    #stats-bar {
-      display: flex; justify-content: space-around;
-      background: var(--card); border-top: 0.5px solid var(--border);
+    #map-container { flex: 1; position: relative; min-height: 0; }
+    #map { width: 100%; height: 100%; }
+    #fab-center {
+      position: absolute; right: 14px; bottom: 14px; z-index: 9000;
+      width: 42px; height: 42px; border-radius: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    #fab-type {
+      position: absolute; right: 14px; bottom: 66px; z-index: 9000;
+      border-radius: 12px; padding: 8px 12px;
+      background: var(--card); border: 1px solid var(--border);
+      font-size: 13px; font-weight: 600; color: var(--text);
+      cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    #statsbar {
+      display: flex; align-items: center; justify-content: space-around;
+      background: var(--card); border-top: 1px solid var(--border);
       padding: 10px 8px; padding-bottom: max(10px, env(safe-area-inset-bottom));
-      flex-shrink: 0; gap: 4px;
+      flex-shrink: 0;
     }
     .stat { text-align: center; flex: 1; }
-    .stat-val { font-size: 18px; font-weight: 600; color: var(--text); line-height: 1; }
-    .stat-label { font-size: 10px; color: var(--text2); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
-
-    #rec-btn {
-      width: 48px; height: 48px; border-radius: 50%;
-      border: none; cursor: pointer;
+    .sval { font-size: 20px; font-weight: 700; color: var(--text); }
+    .slbl { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 1px; }
+    #recbtn {
+      width: 50px; height: 50px; border-radius: 50%; border: none;
+      background: #2563eb; cursor: pointer; font-size: 20px;
       display: flex; align-items: center; justify-content: center;
-      background: #1d4ed8; flex-shrink: 0;
-      transition: background 0.2s, transform 0.1s;
+      transition: background 0.2s;
     }
-    #rec-btn.recording { background: #dc2626; }
-    #rec-btn:active { transform: scale(0.93); }
-
-    #type-btn {
-      position: absolute; bottom: 100px; right: 16px;
-      z-index: 500; background: var(--card);
-      border: 0.5px solid var(--border); border-radius: 12px;
-      padding: 8px 14px; font-size: 13px; font-weight: 500;
-      color: var(--text); cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-    }
-    #type-btn:active { opacity: 0.7; }
-
-    #center-btn {
-      position: absolute; bottom: 160px; right: 16px;
-      z-index: 500; background: var(--card);
-      border: 0.5px solid var(--border); border-radius: 12px;
-      width: 40px; height: 40px;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-    }
-    #center-btn:active { opacity: 0.7; }
-
-    #gps-dot {
-      width: 16px; height: 16px; border-radius: 50%;
-      background: #3b82f6; border: 3px solid white;
-      box-shadow: 0 0 0 2px rgba(59,130,246,0.4);
-    }
+    #recbtn.on { background: #dc2626; }
     #toast {
-      position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
-      background: rgba(0,0,0,0.75); color: white; padding: 8px 16px;
-      border-radius: 99px; font-size: 13px; z-index: 2000;
-      opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap;
+      position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.8); color: #fff;
+      padding: 8px 18px; border-radius: 99px; font-size: 13px;
+      z-index: 99999; opacity: 0; transition: opacity 0.3s;
+      pointer-events: none; white-space: nowrap;
     }
     #toast.show { opacity: 1; }
-
-    .leaflet-control-zoom { display: none; }
+    .leaflet-control-zoom, .leaflet-control-attribution { display: none !important; }
   </style>
 </head>
 <body class="dark">
 <div id="app">
   <div id="topbar">
-    <div class="icon-btn" id="theme-btn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text)">
-        <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-      </svg>
-    </div>
+    <div class="tbtn" id="theme-btn">☀️</div>
     <h1>Rando France</h1>
-    <div class="icon-btn" id="clear-btn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text)">
-        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
-      </svg>
-    </div>
+    <div class="tbtn" id="clear-btn">🗑️</div>
   </div>
-
-  <div style="position:relative; flex:1; min-height:0;">
+  <div id="map-container">
     <div id="map"></div>
-    <div id="type-btn">🥾 Pied</div>
-    <div id="center-btn">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text)">
-        <circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
-      </svg>
-    </div>
+    <div id="fab-type">🥾 Pied</div>
+    <div id="fab-center">📍</div>
     <div id="toast"></div>
   </div>
-
-  <div id="stats-bar">
+  <div id="statsbar">
+    <div class="stat"><div class="sval" id="sdist">0.0</div><div class="slbl">km</div></div>
+    <div class="stat"><div class="sval" id="salt">–</div><div class="slbl">alt. m</div></div>
     <div class="stat">
-      <div class="stat-val" id="dist">0.0</div>
-      <div class="stat-label">km</div>
+      <button id="recbtn">⏺️</button>
     </div>
-    <div class="stat">
-      <div class="stat-val" id="alt">–</div>
-      <div class="stat-label">altitude m</div>
-    </div>
-    <div class="stat">
-      <div class="stat-val" id="dur">00:00</div>
-      <div class="stat-label">durée</div>
-    </div>
-    <div class="stat" style="display:flex;align-items:center;justify-content:center;">
-      <button id="rec-btn">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
-          <circle cx="12" cy="12" r="6"/>
-        </svg>
-      </button>
-    </div>
-    <div class="stat">
-      <div class="stat-val" id="speed">0.0</div>
-      <div class="stat-label">km/h</div>
-    </div>
+    <div class="stat"><div class="sval" id="sdur">00:00</div><div class="slbl">durée</div></div>
+    <div class="stat"><div class="sval" id="sspeed">0.0</div><div class="slbl">km/h</div></div>
   </div>
 </div>
 
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
 <script>
-let dark = true;
-let randoType = 'pied';
-let recording = false;
-let track = [];
-let trackLine = null;
-let startTime = null;
-let timerInterval = null;
-let watchId = null;
-let userMarker = null;
-let userPos = null;
-let map;
+var dark = true, randoType = 'pied', recording = false;
+var track = [], trackLine = null, startTime = null;
+var timer = null, watchId = null, userMarker = null, userPos = null;
+var map;
 
-function initMap() {
-  map = L.map('map', { zoomControl: false, attributionControl: false }).setView([46.5, 2.5], 6);
-  setTiles();
-  map.on('click', e => {
-    if (recording) addPoint(e.latlng.lat, e.latlng.lng, 0);
-  });
+function init() {
+  map = L.map('map', { zoomControl: false, attributionControl: false });
+  map.setView([46.5, 2.5], 6);
+  L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17, subdomains: 'abc'
+  }).addTo(map);
+  setTimeout(function(){ map.invalidateSize(); }, 300);
 }
 
-function setTiles() {
-  if (map._tileLayer) map.removeLayer(map._tileLayer);
-  map._tileLayer = L.tileLayer(
-    'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
-    { maxZoom: 17, attribution: '© OpenTopoMap' }
-  ).addTo(map);
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2200);
 }
 
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2000);
+function fmt(ms) {
+  var s = Math.floor(ms/1000), m = Math.floor(s/60), h = Math.floor(m/60);
+  if (h > 0) return h+':'+pad(m%60)+':'+pad(s%60);
+  return pad(m)+':'+pad(s%60);
 }
+function pad(n){ return n < 10 ? '0'+n : ''+n; }
 
-function formatDur(ms) {
-  const s = Math.floor(ms / 1000);
-  const m = Math.floor(s / 60);
-  const h = Math.floor(m / 60);
-  if (h > 0) return h + ':' + String(m % 60).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
-  return String(m).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
-}
-
-function calcDist(pts) {
-  let d = 0;
-  for (let i = 1; i < pts.length; i++) {
-    d += map.distance([pts[i-1].lat, pts[i-1].lng], [pts[i].lat, pts[i].lng]);
-  }
+function dist(pts) {
+  var d = 0;
+  for (var i = 1; i < pts.length; i++)
+    d += map.distance([pts[i-1].lat, pts[i-1].lng],[pts[i].lat, pts[i].lng]);
   return d;
 }
 
-function addPoint(lat, lng, alt) {
-  track.push({ lat, lng, alt });
+function addPt(lat, lng, alt) {
+  track.push({lat:lat, lng:lng});
   if (track.length > 1) {
-    const latlngs = track.map(p => [p.lat, p.lng]);
+    var ll = track.map(function(p){ return [p.lat, p.lng]; });
     if (trackLine) map.removeLayer(trackLine);
-    trackLine = L.polyline(latlngs, { color: randoType === 'velo' ? '#f59e0b' : '#3b82f6', weight: 4, opacity: 0.85 }).addTo(map);
+    trackLine = L.polyline(ll, { color: randoType==='velo' ? '#f59e0b' : '#3b82f6', weight: 5 }).addTo(map);
   }
-  const dist = calcDist(track);
-  document.getElementById('dist').textContent = (dist / 1000).toFixed(2);
-  if (alt > 0) document.getElementById('alt').textContent = Math.round(alt);
+  document.getElementById('sdist').textContent = (dist(track)/1000).toFixed(2);
+  if (alt && alt > 0) document.getElementById('salt').textContent = Math.round(alt);
 }
 
-document.getElementById('rec-btn').addEventListener('click', () => {
+function dotIcon() {
+  return L.divIcon({
+    className: '',
+    html: '<div style="width:16px;height:16px;border-radius:50%;background:#3b82f6;border:3px solid white;box-shadow:0 0 0 3px rgba(59,130,246,0.35)"></div>',
+    iconSize: [16,16], iconAnchor: [8,8]
+  });
+}
+
+function setPos(lat, lng, alt, speed) {
+  userPos = [lat, lng];
+  if (!userMarker) userMarker = L.marker([lat,lng],{icon:dotIcon()}).addTo(map);
+  else userMarker.setLatLng([lat,lng]);
+  if (alt != null && alt > 0) document.getElementById('salt').textContent = Math.round(alt);
+  if (speed != null) document.getElementById('sspeed').textContent = (speed*3.6).toFixed(1);
+  if (recording) addPt(lat, lng, alt);
+}
+
+document.getElementById('recbtn').addEventListener('click', function() {
   if (!recording) {
-    recording = true;
-    track = [];
-    startTime = Date.now();
-    document.getElementById('rec-btn').classList.add('recording');
-    document.getElementById('dist').textContent = '0.0';
-    document.getElementById('dur').textContent = '00:00';
-    timerInterval = setInterval(() => {
-      document.getElementById('dur').textContent = formatDur(Date.now() - startTime);
+    recording = true; track = []; startTime = Date.now();
+    this.classList.add('on'); this.textContent = '⏹️';
+    document.getElementById('sdist').textContent = '0.0';
+    document.getElementById('sdur').textContent = '00:00';
+    timer = setInterval(function(){
+      document.getElementById('sdur').textContent = fmt(Date.now()-startTime);
     }, 1000);
-    watchId = navigator.geolocation.watchPosition(pos => {
-      const { latitude: lat, longitude: lng, altitude, speed } = pos.coords;
-      userPos = [lat, lng];
-      addPoint(lat, lng, altitude || 0);
-      updateMarker(lat, lng);
-      if (speed != null) document.getElementById('speed').textContent = (speed * 3.6).toFixed(1);
-    }, err => showToast('GPS non disponible'), { enableHighAccuracy: true, maximumAge: 2000 });
-    showToast('Enregistrement démarré');
+    watchId = navigator.geolocation.watchPosition(function(p){
+      setPos(p.coords.latitude, p.coords.longitude, p.coords.altitude, p.coords.speed);
+    }, function(){ toast('GPS non disponible'); }, { enableHighAccuracy:true, maximumAge:2000 });
+    toast('Enregistrement démarré');
   } else {
     recording = false;
-    document.getElementById('rec-btn').classList.remove('recording');
-    clearInterval(timerInterval);
-    if (watchId != null) navigator.geolocation.clearWatch(watchId);
-    showToast('Parcours enregistré — ' + document.getElementById('dist').textContent + ' km');
+    this.classList.remove('on'); this.textContent = '⏺️';
+    clearInterval(timer);
+    if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+    toast('Arrêté — ' + document.getElementById('sdist').textContent + ' km');
   }
 });
 
-function updateMarker(lat, lng) {
-  if (!userMarker) {
-    const icon = L.divIcon({ className: '', html: '<div id="gps-dot"></div>', iconSize: [16,16], iconAnchor: [8,8] });
-    userMarker = L.marker([lat, lng], { icon }).addTo(map);
-  } else {
-    userMarker.setLatLng([lat, lng]);
-  }
-}
-
-document.getElementById('center-btn').addEventListener('click', () => {
-  if (userPos) map.setView(userPos, 15);
-  else navigator.geolocation.getCurrentPosition(pos => {
-    userPos = [pos.coords.latitude, pos.coords.longitude];
+document.getElementById('fab-center').addEventListener('click', function() {
+  if (userPos) { map.setView(userPos, 15); return; }
+  navigator.geolocation.getCurrentPosition(function(p){
+    userPos = [p.coords.latitude, p.coords.longitude];
     map.setView(userPos, 15);
-    updateMarker(pos.coords.latitude, pos.coords.longitude);
-  }, () => showToast('Activez le GPS'));
+    setPos(p.coords.latitude, p.coords.longitude, p.coords.altitude, null);
+  }, function(){ toast('Activez le GPS'); });
 });
 
-document.getElementById('type-btn').addEventListener('click', () => {
-  randoType = randoType === 'pied' ? 'velo' : 'pied';
-  document.getElementById('type-btn').textContent = randoType === 'pied' ? '🥾 Pied' : '🚴 Vélo';
-  if (trackLine) trackLine.setStyle({ color: randoType === 'velo' ? '#f59e0b' : '#3b82f6' });
+document.getElementById('fab-type').addEventListener('click', function() {
+  randoType = randoType==='pied' ? 'velo' : 'pied';
+  this.textContent = randoType==='pied' ? '🥾 Pied' : '🚴 Vélo';
+  if (trackLine) trackLine.setStyle({ color: randoType==='velo' ? '#f59e0b' : '#3b82f6' });
 });
 
-document.getElementById('theme-btn').addEventListener('click', () => {
+document.getElementById('theme-btn').addEventListener('click', function() {
   dark = !dark;
   document.body.className = dark ? 'dark' : 'light';
+  this.textContent = dark ? '☀️' : '🌙';
 });
 
-document.getElementById('clear-btn').addEventListener('click', () => {
-  if (recording) return showToast('Arrêtez d\'abord l\'enregistrement');
+document.getElementById('clear-btn').addEventListener('click', function() {
+  if (recording) { toast('Arrêtez d\'abord'); return; }
   if (trackLine) { map.removeLayer(trackLine); trackLine = null; }
   track = [];
-  document.getElementById('dist').textContent = '0.0';
-  document.getElementById('alt').textContent = '–';
-  document.getElementById('dur').textContent = '00:00';
-  document.getElementById('speed').textContent = '0.0';
-  showToast('Tracé effacé');
+  document.getElementById('sdist').textContent = '0.0';
+  document.getElementById('salt').textContent = '–';
+  document.getElementById('sdur').textContent = '00:00';
+  document.getElementById('sspeed').textContent = '0.0';
+  toast('Tracé effacé');
 });
 
-initMap();
+window.addEventListener('load', function() {
+  init();
+  navigator.geolocation.getCurrentPosition(function(p){
+    userPos = [p.coords.latitude, p.coords.longitude];
+    map.setView(userPos, 14);
+    setPos(p.coords.latitude, p.coords.longitude, p.coords.altitude, null);
+  }, function(){});
+});
 
-navigator.geolocation.getCurrentPosition(pos => {
-  userPos = [pos.coords.latitude, pos.coords.longitude];
-  map.setView(userPos, 14);
-  updateMarker(pos.coords.latitude, pos.coords.longitude);
-}, () => {});
-
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
 </html>
